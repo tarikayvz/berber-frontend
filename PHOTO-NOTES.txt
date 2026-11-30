@@ -1,0 +1,1 @@
+Temsili fotoğraflar Unsplash CDN üzerinden yüklenir. İnternet bağlantısı gerektirir; bu ortamda fotoğraflar indirilemedi ve görsel içerikleri doğrulanamadı. Yayın öncesi fotoğraf kaynaklarını ve kullanım koşullarını kontrol edin, onaylı yerel görsellerle değiştirin. https://unsplash.com/license

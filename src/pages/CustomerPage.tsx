@@ -1,0 +1,16 @@
+import { useQuery } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
+import { useAuthStore } from '../stores/authStore'
+import { getAppointments, getUnreadCount } from '../features/customer/customerApi'
+import type { Appointment } from '../features/customer/customerApi'
+import { apiError } from '../services/apiError'
+const labels: Record<string,string> = { PENDING:'Onay bekliyor', CONFIRMED:'Onaylandı', IN_PROGRESS:'Devam ediyor', COMPLETED:'Tamamlandı', CANCELLED:'İptal edildi', REJECTED:'Reddedildi', NO_SHOW:'Katılmadı' }
+const active = (a: Appointment) => ['PENDING','CONFIRMED','IN_PROGRESS'].includes(a.status)
+function AppointmentCard({ a }: { a: Appointment }) { return <article className="customer-card"><div className="customer-card-top"><strong>{a.shopName}</strong><span className="customer-status">{labels[a.status] ?? a.status}</span></div><h3>{a.serviceName}</h3><p>{a.employeeName} · {a.durationMinutes} dk</p><p>{new Intl.DateTimeFormat('tr-TR',{dateStyle:'long',timeStyle:'short',timeZone:'Europe/Istanbul'}).format(new Date(a.startDateTime+'+03:00'))}</p><strong>{new Intl.NumberFormat('tr-TR',{style:'currency',currency:'TRY'}).format(a.totalPrice)}</strong></article> }
+export function CustomerPage() {
+ const user=useAuthStore(s=>s.user); const generation=useAuthStore(s=>s.generation)
+ const appointments=useQuery({queryKey:['customer',generation,user?.id,'appointments'],queryFn:({signal})=>getAppointments(signal),retry:false})
+ const unread=useQuery({queryKey:['notifications',generation,user?.id,'count'],queryFn:({signal})=>getUnreadCount(signal),retry:false})
+ const rows=[...(appointments.data??[])].sort((a,b)=>a.startDateTime.localeCompare(b.startDateTime)); const current=rows.filter(active); const history=rows.filter(a=>!active(a)).reverse()
+ return <section className="customer-shell"><div className="customer-banner"><p className="eyebrow">KİŞİSEL ALANIN</p><h1>Merhaba, {user?.name}.</h1><p>Tarzına zaman ayır. Randevuların burada.</p><Link className="gold-button" to="/kesfet">Berberleri keşfet ↗</Link></div><div className="customer-stats"><article className="customer-card"><p>Aktif randevu</p><strong>{appointments.isSuccess?current.length:'—'}</strong></article><article className="customer-card"><p>Tamamlanan</p><strong>{appointments.isSuccess?rows.filter(a=>a.status==='COMPLETED').length:'—'}</strong></article><article className="customer-card"><p>Okunmamış bildirim</p><strong>{unread.isSuccess?unread.data:'—'}</strong>{unread.isError&&<button onClick={()=>void unread.refetch()}>Tekrar dene</button>}</article></div><Link className="gold-button" to="/musteri/basvurular">İşletme başvurularım</Link><h2>Randevularım</h2><Link className="gold-button" to="/musteri/randevular">Tüm randevuları yönet</Link>{appointments.isPending?<p role="status">Randevular yükleniyor…</p>:appointments.isError?<div role="alert">{apiError(appointments.error)} <button onClick={()=>void appointments.refetch()}>Tekrar dene</button></div>:<><div className="customer-grid">{current.map(a=><AppointmentCard key={a.id} a={a}/>)}</div>{!current.length&&<p>Aktif randevun bulunmuyor.</p>}<h2>Randevu geçmişi</h2><div className="customer-grid">{history.map(a=><AppointmentCard key={a.id} a={a}/>)}</div>{!history.length&&<p>Henüz geçmiş randevun yok.</p>}</>}</section>
+}
